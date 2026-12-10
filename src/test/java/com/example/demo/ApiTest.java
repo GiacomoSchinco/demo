@@ -58,6 +58,16 @@ class ApiTest {
     }
 
     @Test
+    void rifiutaCampiObbligatoriMancanti() throws Exception {
+        mvc.perform(post("/api/strutture")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nome":" ","localita":"Parma","tipo":"hotel","fascia":3}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void elencaLeStruttureDellaFascia() throws Exception {
         mvc.perform(get("/api/strutture/fascia/4"))
                 .andExpect(status().isOk())

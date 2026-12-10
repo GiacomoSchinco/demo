@@ -1,7 +1,9 @@
 package com.example.demo.controller;
 
-import com.example.demo.dto.StrutturaDto;
+import com.example.demo.dto.StrutturaRequest;
+import com.example.demo.dto.StrutturaResponse;
 import com.example.demo.service.StrutturaService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -33,38 +35,39 @@ public class StrutturaController {
 
     /** e) elenca tutte le strutture, includendo almeno ID e nome. */
     @GetMapping
-    public List<StrutturaDto> elenco() {
+    public List<StrutturaResponse> elenco() {
         return service.findAll();
     }
 
     /** b) elenca le strutture che hanno la fascia indicata (1..5). */
     @GetMapping("/fascia/{fascia}")
-    public List<StrutturaDto> perFascia(@PathVariable Integer fascia) {
+    public List<StrutturaResponse> perFascia(@PathVariable Integer fascia) {
         return service.findByFascia(fascia);
     }
 
     /** legge una struttura per id; 404 se non esiste. */
     @GetMapping("/{id}")
-    public StrutturaDto perId(@PathVariable Long id) {
+    public StrutturaResponse perId(@PathVariable Long id) {
         return service.findById(id);
     }
 
     /** CREA una struttura. */
     @PostMapping
-    public ResponseEntity<StrutturaDto> crea(@RequestBody StrutturaDto dto) {
-        StrutturaDto creata = service.create(dto);
+    public ResponseEntity<StrutturaResponse> crea(@Valid @RequestBody StrutturaRequest request) {
+        StrutturaResponse creata = service.create(request);
         return ResponseEntity.created(URI.create("/api/strutture/" + creata.id())).body(creata);
     }
 
     /** MODIFICA tutti i campi di una struttura esistente. */
     @PutMapping("/{id}")
-    public StrutturaDto aggiorna(@PathVariable Long id, @RequestBody StrutturaDto dto) {
-        return service.update(id, dto);
+    public StrutturaResponse aggiorna(@PathVariable Long id,
+                                      @Valid @RequestBody StrutturaRequest request) {
+        return service.update(id, request);
     }
 
     /** c) aggiorna solo la fascia della struttura identificata dal nome. */
     @PatchMapping("/nome/{nome}/fascia")
-    public StrutturaDto aggiornaFascia(@PathVariable String nome, @RequestParam Integer fascia) {
+    public StrutturaResponse aggiornaFascia(@PathVariable String nome, @RequestParam Integer fascia) {
         return service.updateFasciaByNome(nome, fascia);
     }
 

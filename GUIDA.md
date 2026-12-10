@@ -15,7 +15,10 @@ src/main/java/com/example/demo/
 ├── repository/
 │   └── StrutturaRepository.java         query derivate dal nome del metodo
 ├── dto/
-│   └── StrutturaDto.java                record + fromEntity/toEntity
+│   ├── StrutturaRequest.java             input + vincoli di validazione
+│   └── StrutturaResponse.java            dati restituiti al client
+├── mapper/
+│   └── StrutturaMapper.java             conversione DTO <-> Entity
 ├── service/
 │   └── StrutturaService.java            logica: validazioni, ricerca, CRUD
 └── controller/
@@ -36,12 +39,14 @@ La struttura mostrata è **solo quella necessaria alla traccia corrente**. Per u
 Quando la traccia richiede endpoint, il flusso è `Controller → Service → Repository → Entity`, con il DTO usato agli estremi HTTP.
 
 - **Controller**: solo HTTP. Un metodo per endpoint, una riga: `return service.xxx(...)`. Nessun `if`, nessun `orElseThrow`, nessuna regola di business.
-- **Service**: tutte le regole (fascia 1..5, nome/numero univoci, 404) e le transazioni (`@Transactional`).
+- **Service**: regole di dominio (nome univoco, 404) e transazioni (`@Transactional`).
 - **Repository**: solo accesso al DB, query derivate dal nome del metodo.
-- **DTO**: `fromEntity(...)` e `toEntity()` fanno da mapper, quindi non serve una classe `Mapper`.
+- **Request**: DTO in ingresso con vincoli come `@NotBlank`, `@NotNull`, `@Min` e `@Max`.
+- **Response**: DTO in uscita, separato dall'input e senza vincoli di validazione.
+- **Mapper**: converte tra request/response ed entity, senza logica di dominio.
 - Se la traccia chiede solo modelli e query SQL per un'entità collegata, bastano il model e la FK: API e livelli aggiuntivi non sono automatici.
 
-Niente validazione con annotazioni: le regole stanno nel service, in un `if` leggibile.
+Nel controller annota il body in ingresso con `@Valid`; la dipendenza `spring-boot-starter-validation` abilita la validazione automatica.
 
 ---
 
@@ -125,8 +130,9 @@ Poi controlla a mano solo questi punti:
 | "lista di voci separate da un token" | `String servizi` | `@Column(length = 500)` — resta stringa, non si normalizza |
 | "testo libero" | `String` | `@Column(length = 100)` |
 
-Due regole che valgono sempre:
-- **vincolo "va da X a Y"** → nessuna annotazione: basta l'`if` in `checkFascia()` nel **service**.
+Per i campi obbligatori usa `@NotBlank` per le stringhe e `@NotNull` per i valori non testuali. Per un intervallo numerico usa `@Min(X)` e `@Max(Y)` sulla request e `@Valid` sul parametro `@RequestBody`. I vincoli `NOT NULL` e `CHECK` nel database restano una protezione aggiuntiva, non sostituiscono la validazione HTTP.
+
+Altre regole:
 - **relazione 1:N** → `@ManyToOne` + `@JoinColumn` sul lato N; aggiungi `@OneToMany(mappedBy=...)` sul lato 1 se serve navigare la relazione da entrambi i lati. Crea solo i livelli applicativi richiesti per la seconda entità.
 
 ### 4.3 Esempio: la traccia dice "Macchina"
@@ -175,7 +181,7 @@ Spring Data traduce il nome del metodo in SQL: `findBy` + campo + `OrderBy` + ca
 @Transactional(readOnly = true)
 public List<MacchinaDto> findByMarca(String marca) {
     return macchine.findByMarcaOrderByModelloAsc(marca).stream()
-            .map(MacchinaDto::fromEntity).toList();
+            .map(mapper::toDto).toList();
 }
 
 // aggiornamento mirato: 404 e salvataggio stanno qui, non nel controller
@@ -184,7 +190,7 @@ public MacchinaDto updatePrezzoByTarga(String targa, BigDecimal prezzo) {
     Macchina entity = macchine.findByTarga(targa).orElseThrow(() ->
             new ResponseStatusException(HttpStatus.NOT_FOUND, "macchina non trovata: " + targa));
     entity.setPrezzo(prezzo);
-    return MacchinaDto.fromEntity(macchine.save(entity));
+    return mapper.toDto(macchine.save(entity));
 }
 ```
 
@@ -209,7 +215,8 @@ public MacchinaDto aggiornaPrezzo(@PathVariable String targa,
 - `application.properties` (URL H2, console, `ddl-auto=update`, init di `data.sql`)
 - lo scheletro del controller (**solo HTTP**): `@RestController`, `@RequestMapping`, `elenco()`, `perId()`, `crea()`, `aggiorna()`, `elimina()`, e ogni metodo è `return service.xxx(...)`
 - lo scheletro del service: `@Service`, `@Transactional`, i `ResponseStatusException` per 404/409/400
-- **la convenzione del DTO**, se l'entità espone endpoint: `static XDto fromEntity(X entity)` per le risposte e `X toEntity()` per le richieste. Non serve una classe `Mapper`.
+- **i DTO separati**: `XRequest` per i dati ricevuti e `XResponse` per quelli restituiti.
+- **il mapper separato**: una classe `@Component XMapper` con `toResponse(...)` e `toEntity(XRequest)`, poi iniettata nel service.
 - la forma di `data.sql`: `INSERT ... SELECT ... WHERE NOT EXISTS`
 - `ApiTest.java`: cambiano solo le stringhe JSON e gli URL
 

@@ -1,6 +1,8 @@
 package com.example.demo.service;
 
-import com.example.demo.dto.StrutturaDto;
+import com.example.demo.dto.StrutturaRequest;
+import com.example.demo.dto.StrutturaResponse;
+import com.example.demo.mapper.StrutturaMapper;
 import com.example.demo.model.Struttura;
 import com.example.demo.repository.StrutturaRepository;
 import org.springframework.http.HttpStatus;
@@ -19,61 +21,61 @@ import java.util.List;
 public class StrutturaService {
 
     private final StrutturaRepository strutture;
+    private final StrutturaMapper mapper;
 
-    public StrutturaService(StrutturaRepository strutture) {
+    public StrutturaService(StrutturaRepository strutture, StrutturaMapper mapper) {
         this.strutture = strutture;
+        this.mapper = mapper;
     }
 
     /** Elenca tutte le strutture. */
-    public List<StrutturaDto> findAll() {
-        return strutture.findAll().stream().map(StrutturaDto::fromEntity).toList();
+    public List<StrutturaResponse> findAll() {
+        return strutture.findAll().stream().map(mapper::toResponse).toList();
     }
 
     /** Elenca le strutture con la fascia indicata. */
-    public List<StrutturaDto> findByFascia(Integer fascia) {
+    public List<StrutturaResponse> findByFascia(Integer fascia) {
         return strutture.findByFasciaOrderByNomeAsc(fascia).stream()
-                .map(StrutturaDto::fromEntity)
+                .map(mapper::toResponse)
                 .toList();
     }
 
     /** Legge una struttura per id; 404 se non esiste. */
-    public StrutturaDto findById(Long id) {
-        return StrutturaDto.fromEntity(getById(id));
+    public StrutturaResponse findById(Long id) {
+        return mapper.toResponse(getById(id));
     }
 
     @Transactional
-    public StrutturaDto create(StrutturaDto dto) {
-        checkFascia(dto.fascia());
-        if (strutture.existsByNome(dto.nome())) {
+    public StrutturaResponse create(StrutturaRequest request) {
+        if (strutture.existsByNome(request.nome())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "nome già presente: " + dto.nome());
+                    "nome già presente: " + request.nome());
         }
-        return StrutturaDto.fromEntity(strutture.save(dto.toEntity()));
+        return mapper.toResponse(strutture.save(mapper.toEntity(request)));
     }
 
     @Transactional
-    public StrutturaDto update(Long id, StrutturaDto dto) {
-        checkFascia(dto.fascia());
+    public StrutturaResponse update(Long id, StrutturaRequest request) {
         Struttura entity = getById(id);
-        if (!entity.getNome().equals(dto.nome()) && strutture.existsByNome(dto.nome())) {
+        if (!entity.getNome().equals(request.nome()) && strutture.existsByNome(request.nome())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "nome già presente: " + dto.nome());
+                    "nome già presente: " + request.nome());
         }
-        entity.setNome(dto.nome());
-        entity.setLocalita(dto.localita());
-        entity.setTipo(dto.tipo());
-        entity.setFascia(dto.fascia());
-        entity.setServizi(dto.servizi());
-        return StrutturaDto.fromEntity(strutture.save(entity));
+        entity.setNome(request.nome());
+        entity.setLocalita(request.localita());
+        entity.setTipo(request.tipo());
+        entity.setFascia(request.fascia());
+        entity.setServizi(request.servizi());
+        return mapper.toResponse(strutture.save(entity));
     }
 
     /** Aggiorna solo la fascia della struttura identificata dal nome. */
     @Transactional
-    public StrutturaDto updateFasciaByNome(String nome, Integer fascia) {
+    public StrutturaResponse updateFasciaByNome(String nome, Integer fascia) {
         checkFascia(fascia);
         Struttura entity = getByNome(nome);
         entity.setFascia(fascia);
-        return StrutturaDto.fromEntity(strutture.save(entity));
+        return mapper.toResponse(strutture.save(entity));
     }
 
     @Transactional
