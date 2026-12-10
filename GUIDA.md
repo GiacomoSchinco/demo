@@ -24,8 +24,6 @@ src/main/java/com/example/demo/
 ├── controller/
 │   ├── StrutturaController.java         solo HTTP: delega al service
 │   └── AppartamentoController.java
-└── config/
-    └── OpenApiConfig.java               titolo e descrizione di Swagger
 src/main/resources/
 ├── application.properties               H2 su file + console
 └── data.sql                             dati di esempio (3 località × 2 strutture)
@@ -43,7 +41,7 @@ postman/Vacanze.postman_collection.json  collection Postman (punto 4)
 - **Service**: tutte le regole (fascia 1..5, nome/numero univoci, 404) e le transazioni (`@Transactional`).
 - **Repository**: solo accesso al DB, query derivate dal nome del metodo.
 - **DTO**: `fromEntity(...)` e `toEntity()` fanno da mapper, quindi non serve una classe `Mapper`.
-- **Config**: solo `OpenApiConfig` per il titolo di Swagger. La documentazione degli endpoint la genera springdoc leggendo le annotazioni `@GetMapping`/`@PostMapping` ecc.
+- **Swagger**: arriva dalla sola dipendenza in `pom.xml`, senza classi di configurazione. La documentazione degli endpoint la genera springdoc leggendo le annotazioni `@GetMapping`/`@PostMapping` ecc.
 
 Niente validazione con annotazioni: le regole stanno nel service, in un `if` leggibile.
 
@@ -101,31 +99,23 @@ curl -X DELETE "http://localhost:8080/api/strutture/nome/Hotel%20Panorama"
 Apri `http://localhost:8080/swagger-ui/index.html`: trovi tutti gli endpoint raggruppati per controller,
 con i parametri già descritti e il pulsante **Try it out** per eseguirli senza Postman.
 
-Come è fatto (due soli pezzi):
+Come è fatto: **basta una dipendenza** in `pom.xml`:
 
-1. dipendenza in `pom.xml`:
-   ```xml
-   <dependency>
-       <groupId>org.springdoc</groupId>
-       <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-       <version>3.2.1</version>
-   </dependency>
-   ```
-   La versione 3.x è l'unica compatibile con Spring Boot 4 (per Boot 3 si usa la 2.x).
+```xml
+<dependency>
+    <groupId>org.springdoc</groupId>
+    <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+    <version>3.2.1</version>
+</dependency>
+```
 
-2. `config/OpenApiConfig.java` per titolo e descrizione:
-   ```java
-   @Bean
-   public OpenAPI vacanzeApi() {
-       return new OpenAPI().info(new Info()
-               .title("Vacanze API").version("1.0")
-               .description("Gestione strutture e appartamenti"));
-   }
-   ```
+La versione 3.x è l'unica compatibile con Spring Boot 4 (per Boot 3 si usa la 2.x).
+Non serve nessuna classe di configurazione: la pagina si genera da sola.
 
 I singoli endpoint **non** vanno annotati: springdoc li ricava da `@GetMapping`/`@PostMapping`,
 dai `@PathVariable` e dai tipi di ritorno. Se vuoi aggiungere una descrizione per endpoint,
-basta `@Operation(summary = "...")`.
+basta `@Operation(summary = "...")`; per titolo e descrizione generali si può aggiungere una
+classe `@Configuration` con un `@Bean OpenAPI`, ma è facoltativa (senza, il titolo è "OpenAPI definition").
 
 ---
 
