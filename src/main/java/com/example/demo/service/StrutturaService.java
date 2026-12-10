@@ -1,9 +1,7 @@
 package com.example.demo.service;
 
-import com.example.demo.dto.AppartamentoDto;
 import com.example.demo.dto.StrutturaDto;
 import com.example.demo.model.Struttura;
-import com.example.demo.repository.AppartamentoRepository;
 import com.example.demo.repository.StrutturaRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,20 +19,14 @@ import java.util.List;
 public class StrutturaService {
 
     private final StrutturaRepository strutture;
-    private final AppartamentoRepository appartamenti;
 
-    public StrutturaService(StrutturaRepository strutture,
-                            AppartamentoRepository appartamenti) {
+    public StrutturaService(StrutturaRepository strutture) {
         this.strutture = strutture;
-        this.appartamenti = appartamenti;
     }
 
-    /** Elenca le strutture; se localita è valorizzata filtra per città. */
-    public List<StrutturaDto> findAll(String localita) {
-        List<Struttura> trovate = (localita == null || localita.isBlank())
-                ? strutture.findAll()
-                : strutture.findByLocalitaIgnoreCase(localita);
-        return trovate.stream().map(StrutturaDto::fromEntity).toList();
+    /** Elenca tutte le strutture. */
+    public List<StrutturaDto> findAll() {
+        return strutture.findAll().stream().map(StrutturaDto::fromEntity).toList();
     }
 
     /** Elenca le strutture con la fascia indicata. */
@@ -47,14 +39,6 @@ public class StrutturaService {
     /** Legge una struttura per id; 404 se non esiste. */
     public StrutturaDto findById(Long id) {
         return StrutturaDto.fromEntity(getById(id));
-    }
-
-    /** Elenca gli appartamenti della struttura; 404 se la struttura non esiste. */
-    public List<AppartamentoDto> findAppartamenti(Long id) {
-        getById(id);
-        return appartamenti.findByStrutturaIdOrderByNumeroAsc(id).stream()
-                .map(AppartamentoDto::fromEntity)
-                .toList();
     }
 
     @Transactional

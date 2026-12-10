@@ -36,7 +36,7 @@ public class Struttura {
     private String servizi;
 
     // lato 1 della relazione 1:N: la foreign key sta nell'Appartamento
-    @OneToMany(mappedBy = "struttura", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "struttura", cascade = CascadeType.REMOVE)
     private List<Appartamento> appartamenti = new ArrayList<>();
 
     public Long getId() {

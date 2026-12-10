@@ -1,6 +1,5 @@
 package com.example.demo.controller;
 
-import com.example.demo.dto.AppartamentoDto;
 import com.example.demo.dto.StrutturaDto;
 import com.example.demo.service.StrutturaService;
 import org.springframework.http.HttpStatus;
@@ -32,10 +31,10 @@ public class StrutturaController {
         this.service = service;
     }
 
-    /** e) elenca tutte le strutture; con ?localita= filtra per città. */
+    /** e) elenca tutte le strutture, includendo almeno ID e nome. */
     @GetMapping
-    public List<StrutturaDto> elenco(@RequestParam(required = false) String localita) {
-        return service.findAll(localita);
+    public List<StrutturaDto> elenco() {
+        return service.findAll();
     }
 
     /** b) elenca le strutture che hanno la fascia indicata (1..5). */
@@ -48,12 +47,6 @@ public class StrutturaController {
     @GetMapping("/{id}")
     public StrutturaDto perId(@PathVariable Long id) {
         return service.findById(id);
-    }
-
-    /** elenca gli appartamenti della struttura (consultazione in Angular). */
-    @GetMapping("/{id}/appartamenti")
-    public List<AppartamentoDto> appartamentiDellaStruttura(@PathVariable Long id) {
-        return service.findAppartamenti(id);
     }
 
     /** CREA una struttura. */

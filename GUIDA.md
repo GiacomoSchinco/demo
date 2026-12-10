@@ -1,6 +1,6 @@
-# Guida rapida — Esame "Vacanze" con Spring Boot + H2
+# Guida riutilizzabile — tracce Spring Boot + H2
 
-Tutto quello che serve per svolgere la prova e, soprattutto, **per adattarla in fretta** se la traccia cambia dominio (es. `Struttura` → `Macchina`).
+Questa guida usa "Vacanze" come esempio, ma serve soprattutto da **schema rapido da riadattare** quando cambiano dominio, entità, attributi e relazioni.
 
 ---
 
@@ -10,20 +10,16 @@ Tutto quello che serve per svolgere la prova e, soprattutto, **per adattarla in 
 src/main/java/com/example/demo/
 ├── DemoApplication.java                 avvio Spring Boot
 ├── model/
-│   ├── Struttura.java                   entità lato 1 della relazione
-│   └── Appartamento.java                entità lato N (qui sta la FK struttura_id)
+│   ├── Struttura.java                   entità principale
+│   └── Appartamento.java                entità collegata (FK struttura_id)
 ├── repository/
-│   ├── StrutturaRepository.java          query derivate dal nome del metodo
-│   └── AppartamentoRepository.java
+│   └── StrutturaRepository.java         query derivate dal nome del metodo
 ├── dto/
-│   ├── StrutturaDto.java                record + fromEntity/toEntity
-│   └── AppartamentoDto.java
+│   └── StrutturaDto.java                record + fromEntity/toEntity
 ├── service/
-│   ├── StrutturaService.java            logica: validazioni, ricerca, CRUD
-│   └── AppartamentoService.java
-├── controller/
-│   ├── StrutturaController.java         solo HTTP: delega al service
-│   └── AppartamentoController.java
+│   └── StrutturaService.java            logica: validazioni, ricerca, CRUD
+└── controller/
+    └── StrutturaController.java         solo HTTP: delega al service
 src/main/resources/
 ├── application.properties               H2 su file + console
 └── data.sql                             dati di esempio (3 località × 2 strutture)
@@ -33,15 +29,17 @@ schinco-giacomo.sql                      query SQL punti 5 e 6
 postman/Vacanze.postman_collection.json  collection Postman (punto 4)
 ```
 
+La struttura mostrata è **solo quella necessaria alla traccia corrente**. Per un nuovo dominio aggiungi repository, DTO, service e controller per le entità e le operazioni richieste; non creare automaticamente un'API CRUD per ogni tabella.
+
 ### Perché questi file
 
-`Controller → Service → Repository → Entity`, con il DTO usato solo agli estremi (ingresso/uscita HTTP).
+Quando la traccia richiede endpoint, il flusso è `Controller → Service → Repository → Entity`, con il DTO usato agli estremi HTTP.
 
 - **Controller**: solo HTTP. Un metodo per endpoint, una riga: `return service.xxx(...)`. Nessun `if`, nessun `orElseThrow`, nessuna regola di business.
 - **Service**: tutte le regole (fascia 1..5, nome/numero univoci, 404) e le transazioni (`@Transactional`).
 - **Repository**: solo accesso al DB, query derivate dal nome del metodo.
 - **DTO**: `fromEntity(...)` e `toEntity()` fanno da mapper, quindi non serve una classe `Mapper`.
-- **Swagger**: arriva dalla sola dipendenza in `pom.xml`, senza classi di configurazione. La documentazione degli endpoint la genera springdoc leggendo le annotazioni `@GetMapping`/`@PostMapping` ecc.
+- Se la traccia chiede solo modelli e query SQL per un'entità collegata, bastano il model e la FK: API e livelli aggiuntivi non sono automatici.
 
 Niente validazione con annotazioni: le regole stanno nel service, in un `if` leggibile.
 
@@ -54,8 +52,6 @@ Niente validazione con annotazioni: le regole stanno nel service, in un `if` leg
 ```
 
 - API: `http://localhost:8080/api/strutture`
-- **Swagger UI: `http://localhost:8080/swagger-ui/index.html`** — elenca tutti gli endpoint e permette di provarli (Try it out) senza Postman
-- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
 - H2 Console: `http://localhost:8080/h2-console`
   - JDBC URL: `jdbc:h2:file:./data/testdb`
   - User: `sa` — Password: vuota
@@ -67,7 +63,7 @@ Niente validazione con annotazioni: le regole stanno nel service, in un `if` leg
 
 | Punto traccia | Metodo | URL | Esito |
 |---|---|---|---|
-| 2 – CRUD | GET | `/api/strutture` | 200, elenco (con `?localita=` filtra) |
+| 2 – CRUD | GET | `/api/strutture` | 200, elenco |
 | 2 – CRUD | GET | `/api/strutture/{id}` | 200 / 404 |
 | 2 – CRUD | POST | `/api/strutture` | 201 + `Location` / 409 nome duplicato / 400 fascia |
 | 2 – CRUD | PUT | `/api/strutture/{id}` | 200 / 404 |
@@ -76,8 +72,6 @@ Niente validazione con annotazioni: le regole stanno nel service, in un `if` leg
 | 3c | PATCH | `/api/strutture/nome/{nome}/fascia?fascia=3` | 200 / 404 |
 | 3d | DELETE | `/api/strutture/nome/{nome}` | 204 / 404 |
 | 3e | GET | `/api/strutture` | id + nome + resto |
-| opzionale | GET | `/api/strutture/{id}/appartamenti` | elenco appartamenti |
-| appartamenti | GET/POST/PUT/DELETE | `/api/appartamenti[/{id}]` | CRUD, `?strutturaId=` filtra |
 
 ### Esempi `curl` / Postman
 
@@ -94,39 +88,14 @@ curl -X PATCH "http://localhost:8080/api/strutture/nome/Hotel%20Panorama/fascia?
 curl -X DELETE "http://localhost:8080/api/strutture/nome/Hotel%20Panorama"
 ```
 
-### Swagger: provare gli endpoint dal browser
-
-Apri `http://localhost:8080/swagger-ui/index.html`: trovi tutti gli endpoint raggruppati per controller,
-con i parametri già descritti e il pulsante **Try it out** per eseguirli senza Postman.
-
-Come è fatto: **basta una dipendenza** in `pom.xml`:
-
-```xml
-<dependency>
-    <groupId>org.springdoc</groupId>
-    <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-    <version>3.2.1</version>
-</dependency>
-```
-
-La versione 3.x è l'unica compatibile con Spring Boot 4 (per Boot 3 si usa la 2.x).
-Non serve nessuna classe di configurazione: la pagina si genera da sola.
-
-I singoli endpoint **non** vanno annotati: springdoc li ricava da `@GetMapping`/`@PostMapping`,
-dai `@PathVariable` e dai tipi di ritorno. Se vuoi aggiungere una descrizione per endpoint,
-basta `@Operation(summary = "...")`; per titolo e descrizione generali si può aggiungere una
-classe `@Configuration` con un `@Bean OpenAPI`, ma è facoltativa (senza, il titolo è "OpenAPI definition").
-
----
-
 ## 4. Adattare il progetto a un dominio nuovo (procedura da 10 minuti)
 
 L'architettura **non cambia mai**. Cambia solo il vocabolario. Ordine da seguire:
 
 | # | Azione | Tempo |
 |---|---|---|
-| 1 | Rinomina i file `Struttura*` → `X*` e `Appartamento*` → `Y*` (model, repository, dto, service, controller) | 1 min |
-| 2 | Find & replace in tutto il progetto (3 giri, vedi sotto) | 2 min |
+| 1 | Elenca le entità e gli endpoint richiesti; assegna nomi e attributi | 1 min |
+| 2 | Rinomina/copia i file necessari per ciascuna entità e operazione | 2 min |
 | 3 | Nel `model`: cambia campi e tipi (tabella §4.2) | 3 min |
 | 4 | In `data.sql`: cambia **solo i valori**, non la struttura degli INSERT | 2 min |
 | 5 | Cancella `data/testdb.mv.db` e riavvia | 30 s |
@@ -134,15 +103,15 @@ L'architettura **non cambia mai**. Cambia solo il vocabolario. Ordine da seguire
 
 ### 4.1 Find & replace: l'ordine conta
 
-1. `struttura_id` → `macchina_id` (prima di tutto, altrimenti il giro 2 lo spezza)
-2. `Struttura` → `Macchina` (maiuscola: classi, tipi, `StrutturaDto`, `StrutturaRepository`)
-3. `struttura` → `macchina` (minuscola: variabili, `strutturaId`, URL)
+1. Rinomina prima la FK, ad esempio `struttura_id` → `macchina_id`.
+2. Sostituisci il nome della classe, ad esempio `Struttura` → `Macchina`.
+3. Sostituisci il nome minuscolo usato in variabili, mapping e URL, ad esempio `struttura` → `macchina`.
 
 Poi controlla a mano solo questi punti:
-- `@RequestMapping("/api/...")` nei due controller
+- `@RequestMapping("/api/...")` nei controller richiesti
 - nomi dei parametri nei `@PathVariable` / `@RequestParam`
 - messaggi dentro `ResponseStatusException`
-- la stringa `mappedBy = "..."` nel `@OneToMany` (deve combaciare col nome del campo nel lato N)
+- la stringa `mappedBy = "..."` nel `@OneToMany`, se usato (deve combaciare col nome del campo nel lato N)
 
 ### 4.2 Da attributo della traccia a codice
 
@@ -158,7 +127,7 @@ Poi controlla a mano solo questi punti:
 
 Due regole che valgono sempre:
 - **vincolo "va da X a Y"** → nessuna annotazione: basta l'`if` in `checkFascia()` nel **service**.
-- **relazione 1:N** → `@ManyToOne` + `@JoinColumn` sul lato N, `@OneToMany(mappedBy=...)` sul lato 1. Se la traccia **non** ha la seconda entità, cancelli i due campi e i 5 file di `Y` (model, repository, dto, service, controller).
+- **relazione 1:N** → `@ManyToOne` + `@JoinColumn` sul lato N; aggiungi `@OneToMany(mappedBy=...)` sul lato 1 se serve navigare la relazione da entrambi i lati. Crea solo i livelli applicativi richiesti per la seconda entità.
 
 ### 4.3 Esempio: la traccia dice "Macchina"
 
@@ -182,9 +151,11 @@ private Integer anno;
 @Column(nullable = false, precision = 10, scale = 2)
 private BigDecimal prezzo;
 
-@OneToMany(mappedBy = "macchina", cascade = CascadeType.ALL, orphanRemoval = true)
+@OneToMany(mappedBy = "macchina")
 private List<Noleggio> noleggi = new ArrayList<>();
 ```
+
+Aggiungi cascade o cancellazione dei figli solo se il comportamento è richiesto dalla traccia.
 
 **repository/MacchinaRepository.java**
 
@@ -238,7 +209,7 @@ public MacchinaDto aggiornaPrezzo(@PathVariable String targa,
 - `application.properties` (URL H2, console, `ddl-auto=update`, init di `data.sql`)
 - lo scheletro del controller (**solo HTTP**): `@RestController`, `@RequestMapping`, `elenco()`, `perId()`, `crea()`, `aggiorna()`, `elimina()`, e ogni metodo è `return service.xxx(...)`
 - lo scheletro del service: `@Service`, `@Transactional`, i `ResponseStatusException` per 404/409/400
-- **la convenzione del DTO**, identica per ogni entità: `static XDto fromEntity(X entity)` per le risposte e `X toEntity()` per le richieste. Sono i due metodi che fanno da mapper, quindi non serve una classe `Mapper`.
+- **la convenzione del DTO**, se l'entità espone endpoint: `static XDto fromEntity(X entity)` per le risposte e `X toEntity()` per le richieste. Non serve una classe `Mapper`.
 - la forma di `data.sql`: `INSERT ... SELECT ... WHERE NOT EXISTS`
 - `ApiTest.java`: cambiano solo le stringhe JSON e gli URL
 
@@ -249,7 +220,7 @@ public MacchinaDto aggiornaPrezzo(@PathVariable String targa,
 1. **L'identificatore usato negli endpoint "per nome"**: `nome` → `targa`, `codice`, `email`. Cambia il nome del campo, il `@PathVariable` e il `findByX`.
 2. **L'attributo su cui filtrare**: `fascia` (Integer) → `marca` (String). Cambia il tipo del parametro e il metodo del repository.
 3. **Il vincolo di unicità**: "unico globalmente" → `unique = true`; "unico per struttura" → `@Table(uniqueConstraints = @UniqueConstraint(columnNames = {"struttura_id", "numero"}))` e il controller deve passare anche l'id padre. È l'unico caso che richiede una riga in più.
-4. **La presenza della seconda entità**: se non c'è, elimina `@OneToMany`, `@ManyToOne`, i file del lato N e l'endpoint `/{id}/...`.
+4. **La presenza della seconda entità**: se non c'è, elimina la relazione. Se c'è ma la traccia chiede solo query SQL, non aggiungere endpoint CRUD.
 
 ---
 
@@ -342,7 +313,7 @@ java -cp "$env:USERPROFILE\.m2\repository\com\h2database\h2\2.5.252\h2-2.5.252.j
 | `Table "STRUTTURA" not found` | DB creato da una versione precedente o file corrotto | cancella `data/*.db` e riavvia |
 | 500 invece di 404 | manca `orElseThrow(() -> new ResponseStatusException(NOT_FOUND, ...))` | usa gli helper `cerca(id)` |
 | `mappedBy` sbagliato → colonna duplicata | il valore di `mappedBy` non coincide col campo del lato N | deve essere il **nome del campo** (`struttura`), non della tabella |
-| `LazyInitializationException` | entità con `@ManyToOne` letta fuori dalla sessione | sui repository dell'appartamento c'è `@EntityGraph(attributePaths = "struttura")` |
+| `LazyInitializationException` | serializzazione di relazioni lazy fuori dalla sessione | usa DTO e carica esplicitamente le relazioni richieste (ad esempio con `@EntityGraph`) |
 
 ---
 

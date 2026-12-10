@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -40,16 +41,6 @@ class ApiTest {
         return JsonPath.parse(risposta).read("$.id", Long.class);
     }
 
-    private void creaAppartamento(long strutturaId, String numero) throws Exception {
-        mvc.perform(post("/api/appartamenti")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"numero":"%s","piano":0,"tipo":"doppia","metri":25.00,
-                                 "servizi":"colazione inclusa","prezzo":80.00,"strutturaId":%d}
-                                """.formatted(numero, strutturaId)))
-                .andExpect(status().isCreated());
-    }
-
     @Test
     void creaStrutturaEProtettaDalNomeDuplicato() throws Exception {
         creaStruttura("Hotel Nuovo Test", "Parma", 3);
@@ -75,6 +66,32 @@ class ApiTest {
     }
 
     @Test
+    void elencaTutteLeStruttureConIdENome() throws Exception {
+        mvc.perform(get("/api/strutture"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").exists())
+                .andExpect(jsonPath("$[0].nome").exists());
+    }
+
+    @Test
+    void leggeAggiornaECancellaUnaStrutturaPerId() throws Exception {
+        long id = creaStruttura("Hotel CRUD", "Parma", 2);
+
+        mvc.perform(get("/api/strutture/" + id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome").value("Hotel CRUD"));
+
+        mvc.perform(put("/api/strutture/" + id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(struttura("Hotel CRUD", "Parma", 4)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fascia").value(4));
+
+        mvc.perform(delete("/api/strutture/" + id))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
     void aggiornaLaFasciaTramiteIlNome() throws Exception {
         creaStruttura("Hotel Patch", "Parma", 2);
 
@@ -97,39 +114,4 @@ class ApiTest {
                 .andExpect(status().isNotFound());
     }
 
-    @Test
-    void creaAppartamentoELoRileggeDallaStruttura() throws Exception {
-        long idStruttura = creaStruttura("Residence Test", "Parma", 3);
-        String appartamento = """
-                {"numero":"T1","piano":0,"tipo":"doppia","metri":25.00,
-                 "servizi":"colazione inclusa","prezzo":80.00,"strutturaId":%d}
-                """.formatted(idStruttura);
-
-        mvc.perform(post("/api/appartamenti")
-                        .contentType(MediaType.APPLICATION_JSON).content(appartamento))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.strutturaNome").value("Residence Test"));
-
-        mvc.perform(get("/api/strutture/" + idStruttura + "/appartamenti"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].numero").value("T1"))
-                .andExpect(jsonPath("$[0].prezzo").value(80.00));
-
-        mvc.perform(post("/api/appartamenti")
-                        .contentType(MediaType.APPLICATION_JSON).content(appartamento))
-                .andExpect(status().isConflict());
-    }
-
-    @Test
-    void cancellandoLaStrutturaSparisconoISuoiAppartamenti() throws Exception {
-        long idStruttura = creaStruttura("Residence Cascade", "Parma", 3);
-        creaAppartamento(idStruttura, "C1");
-
-        mvc.perform(delete("/api/strutture/" + idStruttura))
-                .andExpect(status().isNoContent());
-
-        mvc.perform(get("/api/appartamenti"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.numero == 'C1')]").doesNotExist());
-    }
 }

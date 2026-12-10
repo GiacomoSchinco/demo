@@ -12,7 +12,5 @@ public interface StrutturaRepository extends JpaRepository<Struttura, Long> {
 
     boolean existsByNome(String nome);
 
-    List<Struttura> findByLocalitaIgnoreCase(String localita);
-
     List<Struttura> findByFasciaOrderByNomeAsc(Integer fascia);
 }

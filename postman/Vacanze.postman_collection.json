@@ -23,20 +23,6 @@
       }
     },
     {
-      "name": "GET strutture per localita",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/strutture?localita=Roma"
-      }
-    },
-    {
-      "name": "GET appartamenti di una struttura",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/strutture/1/appartamenti"
-      }
-    },
-    {
       "name": "POST nuova struttura",
       "request": {
         "method": "POST",
@@ -46,18 +32,6 @@
           "raw": "{\n  \"nome\": \"Hotel Panorama\",\n  \"localita\": \"Genova\",\n  \"tipo\": \"hotel\",\n  \"fascia\": 5,\n  \"servizi\": \"piscina;parcheggio\"\n}"
         },
         "url": "{{baseUrl}}/api/strutture"
-      }
-    },
-    {
-      "name": "POST nuovo appartamento",
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"numero\": \"P1\",\n  \"piano\": 0,\n  \"tipo\": \"matrimoniale\",\n  \"metri\": 25.00,\n  \"servizi\": \"colazione inclusa\",\n  \"prezzo\": 99.90,\n  \"strutturaId\": 1\n}"
-        },
-        "url": "{{baseUrl}}/api/appartamenti"
       }
     },
     {
