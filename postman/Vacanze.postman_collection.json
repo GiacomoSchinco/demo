@@ -1,0 +1,78 @@
+{
+  "info": {
+    "name": "Vacanze - Strutture",
+    "description": "Punto 4: test con Postman dei metodi POST, GET, PATCH, DELETE.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" }
+  ],
+  "item": [
+    {
+      "name": "GET tutte le strutture (id + nome)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/strutture"
+      }
+    },
+    {
+      "name": "GET strutture per fascia",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/strutture/fascia/4"
+      }
+    },
+    {
+      "name": "GET strutture per localita",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/strutture?localita=Roma"
+      }
+    },
+    {
+      "name": "GET appartamenti di una struttura",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/strutture/1/appartamenti"
+      }
+    },
+    {
+      "name": "POST nuova struttura",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Hotel Panorama\",\n  \"localita\": \"Genova\",\n  \"tipo\": \"hotel\",\n  \"fascia\": 5,\n  \"servizi\": \"piscina;parcheggio\"\n}"
+        },
+        "url": "{{baseUrl}}/api/strutture"
+      }
+    },
+    {
+      "name": "POST nuovo appartamento",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"numero\": \"P1\",\n  \"piano\": 0,\n  \"tipo\": \"matrimoniale\",\n  \"metri\": 25.00,\n  \"servizi\": \"colazione inclusa\",\n  \"prezzo\": 99.90,\n  \"strutturaId\": 1\n}"
+        },
+        "url": "{{baseUrl}}/api/appartamenti"
+      }
+    },
+    {
+      "name": "PATCH fascia per nome",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/strutture/nome/Hotel%20Panorama/fascia?fascia=3"
+      }
+    },
+    {
+      "name": "DELETE struttura per nome",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/strutture/nome/Hotel%20Panorama"
+      }
+    }
+  ]
+}
