@@ -40,6 +40,16 @@ class ApiTest {
         return JsonPath.parse(risposta).read("$.id", Long.class);
     }
 
+    private void creaAppartamento(long strutturaId, String numero) throws Exception {
+        mvc.perform(post("/api/appartamenti")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"numero":"%s","piano":0,"tipo":"doppia","metri":25.00,
+                                 "servizi":"colazione inclusa","prezzo":80.00,"strutturaId":%d}
+                                """.formatted(numero, strutturaId)))
+                .andExpect(status().isCreated());
+    }
+
     @Test
     void creaStrutturaEProtettaDalNomeDuplicato() throws Exception {
         creaStruttura("Hotel Nuovo Test", "Parma", 3);
@@ -108,5 +118,18 @@ class ApiTest {
         mvc.perform(post("/api/appartamenti")
                         .contentType(MediaType.APPLICATION_JSON).content(appartamento))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void cancellandoLaStrutturaSparisconoISuoiAppartamenti() throws Exception {
+        long idStruttura = creaStruttura("Residence Cascade", "Parma", 3);
+        creaAppartamento(idStruttura, "C1");
+
+        mvc.perform(delete("/api/strutture/" + idStruttura))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(get("/api/appartamenti"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.numero == 'C1')]").doesNotExist());
     }
 }

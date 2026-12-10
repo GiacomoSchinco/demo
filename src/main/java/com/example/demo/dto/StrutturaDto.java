@@ -8,18 +8,20 @@ import com.example.demo.model.Struttura;
 public record StrutturaDto(Long id, String nome, String localita, String tipo,
                            Integer fascia, String servizi) {
 
-    public static StrutturaDto di(Struttura s) {
-        return new StrutturaDto(s.getId(), s.getNome(), s.getLocalita(),
-                s.getTipo(), s.getFascia(), s.getServizi());
+    /** Entity -> DTO: si usa quando si risponde al client. */
+    public static StrutturaDto fromEntity(Struttura entity) {
+        return new StrutturaDto(entity.getId(), entity.getNome(), entity.getLocalita(),
+                entity.getTipo(), entity.getFascia(), entity.getServizi());
     }
 
-    public Struttura aEntita() {
-        Struttura s = new Struttura();
-        s.setNome(nome);
-        s.setLocalita(localita);
-        s.setTipo(tipo);
-        s.setFascia(fascia);
-        s.setServizi(servizi);
-        return s;
+    /** DTO -> nuova Entity: si usa quando arriva una richiesta. */
+    public Struttura toEntity() {
+        Struttura entity = new Struttura();
+        entity.setNome(nome);
+        entity.setLocalita(localita);
+        entity.setTipo(tipo);
+        entity.setFascia(fascia);
+        entity.setServizi(servizi);
+        return entity;
     }
 }

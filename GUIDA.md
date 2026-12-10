@@ -16,11 +16,16 @@ src/main/java/com/example/demo/
 │   ├── StrutturaRepository.java          query derivate dal nome del metodo
 │   └── AppartamentoRepository.java
 ├── dto/
-│   ├── StrutturaDto.java                record: ingresso + uscita
+│   ├── StrutturaDto.java                record + fromEntity/toEntity
 │   └── AppartamentoDto.java
-└── web/
-    ├── StrutturaController.java         CRUD + endpoint della traccia
-    └── AppartamentoController.java      CRUD appartamenti
+├── service/
+│   ├── StrutturaService.java            logica: validazioni, ricerca, CRUD
+│   └── AppartamentoService.java
+├── controller/
+│   ├── StrutturaController.java         solo HTTP: delega al service
+│   └── AppartamentoController.java
+└── config/
+    └── OpenApiConfig.java               titolo e descrizione di Swagger
 src/main/resources/
 ├── application.properties               H2 su file + console
 └── data.sql                             dati di esempio (3 località × 2 strutture)
@@ -30,9 +35,17 @@ schinco-giacomo.sql                      query SQL punti 5 e 6
 postman/Vacanze.postman_collection.json  collection Postman (punto 4)
 ```
 
-### Perché così pochi file
+### Perché questi file
 
-`Controller → Repository → Entity`. Niente service, niente mapper, niente validazione annotata: per un esame da un'ora ogni strato in più è tempo perso e superficie dove sbagliare. Il DTO serve solo a non esporre l'entità (e a ricevere `strutturaId` negli appartamenti).
+`Controller → Service → Repository → Entity`, con il DTO usato solo agli estremi (ingresso/uscita HTTP).
+
+- **Controller**: solo HTTP. Un metodo per endpoint, una riga: `return service.xxx(...)`. Nessun `if`, nessun `orElseThrow`, nessuna regola di business.
+- **Service**: tutte le regole (fascia 1..5, nome/numero univoci, 404) e le transazioni (`@Transactional`).
+- **Repository**: solo accesso al DB, query derivate dal nome del metodo.
+- **DTO**: `fromEntity(...)` e `toEntity()` fanno da mapper, quindi non serve una classe `Mapper`.
+- **Config**: solo `OpenApiConfig` per il titolo di Swagger. La documentazione degli endpoint la genera springdoc leggendo le annotazioni `@GetMapping`/`@PostMapping` ecc.
+
+Niente validazione con annotazioni: le regole stanno nel service, in un `if` leggibile.
 
 ---
 
@@ -43,6 +56,8 @@ postman/Vacanze.postman_collection.json  collection Postman (punto 4)
 ```
 
 - API: `http://localhost:8080/api/strutture`
+- **Swagger UI: `http://localhost:8080/swagger-ui/index.html`** — elenca tutti gli endpoint e permette di provarli (Try it out) senza Postman
+- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
 - H2 Console: `http://localhost:8080/h2-console`
   - JDBC URL: `jdbc:h2:file:./data/testdb`
   - User: `sa` — Password: vuota
@@ -81,6 +96,37 @@ curl -X PATCH "http://localhost:8080/api/strutture/nome/Hotel%20Panorama/fascia?
 curl -X DELETE "http://localhost:8080/api/strutture/nome/Hotel%20Panorama"
 ```
 
+### Swagger: provare gli endpoint dal browser
+
+Apri `http://localhost:8080/swagger-ui/index.html`: trovi tutti gli endpoint raggruppati per controller,
+con i parametri già descritti e il pulsante **Try it out** per eseguirli senza Postman.
+
+Come è fatto (due soli pezzi):
+
+1. dipendenza in `pom.xml`:
+   ```xml
+   <dependency>
+       <groupId>org.springdoc</groupId>
+       <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+       <version>3.2.1</version>
+   </dependency>
+   ```
+   La versione 3.x è l'unica compatibile con Spring Boot 4 (per Boot 3 si usa la 2.x).
+
+2. `config/OpenApiConfig.java` per titolo e descrizione:
+   ```java
+   @Bean
+   public OpenAPI vacanzeApi() {
+       return new OpenAPI().info(new Info()
+               .title("Vacanze API").version("1.0")
+               .description("Gestione strutture e appartamenti"));
+   }
+   ```
+
+I singoli endpoint **non** vanno annotati: springdoc li ricava da `@GetMapping`/`@PostMapping`,
+dai `@PathVariable` e dai tipi di ritorno. Se vuoi aggiungere una descrizione per endpoint,
+basta `@Operation(summary = "...")`.
+
 ---
 
 ## 4. Adattare il progetto a un dominio nuovo (procedura da 10 minuti)
@@ -89,9 +135,9 @@ L'architettura **non cambia mai**. Cambia solo il vocabolario. Ordine da seguire
 
 | # | Azione | Tempo |
 |---|---|---|
-| 1 | Rinomina i file `Struttura*` → `X*` e `Appartamento*` → `Y*` | 1 min |
+| 1 | Rinomina i file `Struttura*` → `X*` e `Appartamento*` → `Y*` (model, repository, dto, service, controller) | 1 min |
 | 2 | Find & replace in tutto il progetto (3 giri, vedi sotto) | 2 min |
-| 3 | Nel `model`: cambia campi e tipi (tabella §4.1) | 3 min |
+| 3 | Nel `model`: cambia campi e tipi (tabella §4.2) | 3 min |
 | 4 | In `data.sql`: cambia **solo i valori**, non la struttura degli INSERT | 2 min |
 | 5 | Cancella `data/testdb.mv.db` e riavvia | 30 s |
 | 6 | Rifai i 5 test (Postman o H2 Console) | 2 min |
@@ -121,8 +167,8 @@ Poi controlla a mano solo questi punti:
 | "testo libero" | `String` | `@Column(length = 100)` |
 
 Due regole che valgono sempre:
-- **vincolo "va da X a Y"** → nessuna annotazione: basta l'`if` in `controllaFascia()` nel controller.
-- **relazione 1:N** → `@ManyToOne` + `@JoinColumn` sul lato N, `@OneToMany(mappedBy=...)` sul lato 1. Se la traccia **non** ha la seconda entità, cancelli i due campi e i 4 file di `Y` (model, repository, dto, controller).
+- **vincolo "va da X a Y"** → nessuna annotazione: basta l'`if` in `checkFascia()` nel **service**.
+- **relazione 1:N** → `@ManyToOne` + `@JoinColumn` sul lato N, `@OneToMany(mappedBy=...)` sul lato 1. Se la traccia **non** ha la seconda entità, cancelli i due campi e i 5 file di `Y` (model, repository, dto, service, controller).
 
 ### 4.3 Esempio: la traccia dice "Macchina"
 
@@ -161,23 +207,38 @@ List<Macchina> findByAnnoOrderByModelloAsc(Integer anno);
 
 Spring Data traduce il nome del metodo in SQL: `findBy` + campo + `OrderBy` + campo. Non si scrive nessuna query.
 
-**web/MacchinaController.java** — stessa struttura di `StrutturaController`, cambiano solo i nomi:
+**service/MacchinaService.java** — qui vive la logica:
+
+```java
+// elenco filtrato: nessuna regola, solo query + conversione
+@Transactional(readOnly = true)
+public List<MacchinaDto> findByMarca(String marca) {
+    return macchine.findByMarcaOrderByModelloAsc(marca).stream()
+            .map(MacchinaDto::fromEntity).toList();
+}
+
+// aggiornamento mirato: 404 e salvataggio stanno qui, non nel controller
+@Transactional
+public MacchinaDto updatePrezzoByTarga(String targa, BigDecimal prezzo) {
+    Macchina entity = macchine.findByTarga(targa).orElseThrow(() ->
+            new ResponseStatusException(HttpStatus.NOT_FOUND, "macchina non trovata: " + targa));
+    entity.setPrezzo(prezzo);
+    return MacchinaDto.fromEntity(macchine.save(entity));
+}
+```
+
+**controller/MacchinaController.java** — solo HTTP, una riga per endpoint:
 
 ```java
 @GetMapping("/marca/{marca}")                       // era /fascia/{fascia}
 public List<MacchinaDto> perMarca(@PathVariable String marca) {
-    return macchine.findByMarcaOrderByModelloAsc(marca).stream()
-            .map(MacchinaDto::di).toList();
+    return service.findByMarca(marca);
 }
 
 @PatchMapping("/targa/{targa}/prezzo")              // era /nome/{nome}/fascia
 public MacchinaDto aggiornaPrezzo(@PathVariable String targa,
                                   @RequestParam BigDecimal prezzo) {
-    Macchina m = macchine.findByTarga(targa).orElseThrow(() ->
-            new ResponseStatusException(HttpStatus.NOT_FOUND,
-                    "macchina non trovata: " + targa));
-    m.setPrezzo(prezzo);
-    return MacchinaDto.di(macchine.save(m));
+    return service.updatePrezzoByTarga(targa, prezzo);
 }
 ```
 
@@ -185,7 +246,9 @@ public MacchinaDto aggiornaPrezzo(@PathVariable String targa,
 
 - `DemoApplication.java`
 - `application.properties` (URL H2, console, `ddl-auto=update`, init di `data.sql`)
-- lo scheletro del controller: `@RestController`, `@RequestMapping`, `elenco()`, `perId()`, `crea()`, `aggiorna()`, `elimina()`, i `ResponseStatusException`
+- lo scheletro del controller (**solo HTTP**): `@RestController`, `@RequestMapping`, `elenco()`, `perId()`, `crea()`, `aggiorna()`, `elimina()`, e ogni metodo è `return service.xxx(...)`
+- lo scheletro del service: `@Service`, `@Transactional`, i `ResponseStatusException` per 404/409/400
+- **la convenzione del DTO**, identica per ogni entità: `static XDto fromEntity(X entity)` per le risposte e `X toEntity()` per le richieste. Sono i due metodi che fanno da mapper, quindi non serve una classe `Mapper`.
 - la forma di `data.sql`: `INSERT ... SELECT ... WHERE NOT EXISTS`
 - `ApiTest.java`: cambiano solo le stringhe JSON e gli URL
 

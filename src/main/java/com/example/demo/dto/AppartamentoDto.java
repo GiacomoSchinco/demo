@@ -12,20 +12,22 @@ public record AppartamentoDto(Long id, String numero, Integer piano, String tipo
                               BigDecimal metri, String servizi, BigDecimal prezzo,
                               Long strutturaId, String strutturaNome) {
 
-    public static AppartamentoDto di(Appartamento a) {
-        return new AppartamentoDto(a.getId(), a.getNumero(), a.getPiano(), a.getTipo(),
-                a.getMetri(), a.getServizi(), a.getPrezzo(),
-                a.getStruttura().getId(), a.getStruttura().getNome());
+    /** Entity -> DTO: si usa quando si risponde al client. */
+    public static AppartamentoDto fromEntity(Appartamento entity) {
+        return new AppartamentoDto(entity.getId(), entity.getNumero(), entity.getPiano(),
+                entity.getTipo(), entity.getMetri(), entity.getServizi(), entity.getPrezzo(),
+                entity.getStruttura().getId(), entity.getStruttura().getNome());
     }
 
-    public Appartamento aEntita() {
-        Appartamento a = new Appartamento();
-        a.setNumero(numero);
-        a.setPiano(piano);
-        a.setTipo(tipo);
-        a.setMetri(metri);
-        a.setServizi(servizi);
-        a.setPrezzo(prezzo);
-        return a;
+    /** DTO -> nuova Entity: la struttura la imposta il controller. */
+    public Appartamento toEntity() {
+        Appartamento entity = new Appartamento();
+        entity.setNumero(numero);
+        entity.setPiano(piano);
+        entity.setTipo(tipo);
+        entity.setMetri(metri);
+        entity.setServizi(servizi);
+        entity.setPrezzo(prezzo);
+        return entity;
     }
 }
